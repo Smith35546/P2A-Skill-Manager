@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "p2a_skill_catalog": {
+      "command": "python",
+      "args": ["-B", "-X", "utf8", "-I", "-S", "launch.py", "--shared"],
+      "cwd": ".",
+      "env_vars": ["P2A_STORE"]
+    }
+  }
+}

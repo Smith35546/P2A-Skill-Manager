@@ -1,0 +1,6 @@
+# Preserve original bytes for packaged code, manifests and test fixtures.
+* text=auto eol=lf
+source/** -text
+website/** -text
+*.pyd binary
+*.tiktoken binary

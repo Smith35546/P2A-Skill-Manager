@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "backend": "trusted_mock_process",
+  "model": "mock",
+  "scenario": "collaboration",
+  "max_seconds": 10,
+  "max_requests": 8,
+  "memory_mb": 128,
+  "process_limit": 1,
+  "cpu_percent": 20
+}

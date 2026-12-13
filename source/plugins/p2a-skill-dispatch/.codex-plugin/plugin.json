@@ -1,0 +1,14 @@
+{
+  "name": "p2a-skill-dispatch",
+  "version": "0.8.4",
+  "description": "Find applicable Skills in a local P2A catalogue and read their approved guidance on demand.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "P2A Skill 调度",
+    "shortDescription": "按需查询本地 P2A Skill 目录",
+    "developerName": "P2A",
+    "category": "Productivity"
+  }
+}

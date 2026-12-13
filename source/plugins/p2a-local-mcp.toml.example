@@ -1,0 +1,10 @@
+# Merge into the trusted project's .codex/config.toml after setting the local paths.
+# For shared scope, replace the "--project" and path pair with "--shared".
+[mcp_servers.p2a_skill_catalog]
+command = "C:/Python313/python.exe"
+args = [
+  "-B", "-X", "utf8", "-I", "-S",
+  "D:/P2A-M5.1-marketplace/plugins/p2a-skill-dispatch/launch.py",
+  "--store", "D:/P2A-data/manager",
+  "--project", "D:/projects/example",
+]
