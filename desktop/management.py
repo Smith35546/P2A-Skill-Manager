@@ -1,4 +1,4 @@
-"""Single-item actions for the local P2A 0.8.4 window. No migration or manager startup."""
+"""Create a new library in isolation. Never start Manager on an existing library."""
 from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
@@ -8,16 +8,18 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
+from tempfile import TemporaryDirectory
 import threading
 import time
 
 import panel
-from locations import Locations
+from locations import Locations, missing
 from p2a import __version__
 from p2a.catalog import Catalog, EXCLUDED_IDS, _catalog_needs_install
-from p2a.manager import Manager
-from p2a.skill_document import read_source
-from p2a.skill_profiles import snapshot_hash
+from p2a.manager import ADDITION_DOCUMENT, Manager
+from p2a.skill_document import local_folder, read_source
+from p2a.skill_profiles import save_profile, snapshot_hash
 
 SHAPE = "fb97cb6f81d6ad91a5bd0df78f047c9072aa8a281b435220c0a4c797e009c3bc"
 ACTIONS = {"disable":("enabled",False), "enable":("enabled",True),
@@ -117,6 +119,34 @@ def transition(before, action):
                  new if field=="approved" else before["approved"])
 
 
+def build_example(draft, destination):
+    """Only a fresh, unpublished directory may run the core startup logic."""
+    here = Path(__file__).resolve().parent
+    assets = here if getattr(sys,"frozen",False) else here.parent/"source"
+    example = Path("examples/skills/p2a-add")
+    folder = draft/example
+    folder.mkdir(parents=True)
+    (folder/"SKILL.md").write_bytes((assets/example/"SKILL.md").read_bytes())
+    with Manager(draft) as manager:
+        skill = manager.register(folder,source="P2A 内置示例")
+        require(skill["digest"]==ADDITION_DOCUMENT and not skill["enabled"], "示例核验失败，已停止建库。")
+        key = skill["skill_id"]
+        # The whole directory moves together. Bind only this new row to its final location.
+        final = str(destination/example)
+        with manager.db:
+            manager.db.execute("UPDATE skills SET folder=?,path_key=? WHERE skill_id=?",
+                               (final,os.path.normcase(final),key))
+    with Catalog(draft,writable=True) as catalog:
+        structure(catalog.db)
+        save_profile(catalog.db,key,{"summary":"内置加法示例，用于了解 Skill 登记和准入状态。",
+                     "limitations":["建库不会运行示例，也不会授予动态调用权限。"]},
+                     expected_hash=snapshot_hash(skill["digest"],skill["manifest"],[]))
+        require(catalog.db.execute("PRAGMA integrity_check").fetchone()[0]=="ok" and
+                catalog.decisions()[0]["state"]=="pending" and not catalog.list_skill_catalog(),
+                "新库完整性或准入状态核验失败。")
+    return key
+
+
 class Management:
     def __init__(self, paths=None):
         self.live = paths is None
@@ -126,6 +156,32 @@ class Management:
         self.file = self.store/"manager.sqlite3"
         self.lock = threading.Lock()
         self.pending = None
+        self.first_run = self._new_location()
+        self.setup_offered = False
+
+    def _new_location(self):
+        config = self.paths.default_config
+        return config is not None and missing(config) and missing(local(self.store))
+
+    def initialize(self, *, confirmed):
+        with self.lock:
+            require(confirmed is True, "请先确认新建本机管理库。")
+            conflict = "管理目录或配置已变化。请刷新或重新打开，已有数据不会被覆盖。"
+            require(self.setup_offered and self._new_location(), conflict)
+            self.setup_offered = False
+            self.store.parent.mkdir(parents=True,exist_ok=True)
+            parent = local_folder(self.store.parent)
+            with TemporaryDirectory(dir=parent,prefix=".p2a-") as temp:
+                draft = Path(temp)/"manager"
+                key = build_example(draft,self.store)
+                require(self._new_location(), conflict)
+                try:
+                    # Windows rename fails if another window already published the directory.
+                    draft.rename(self.store)
+                except FileExistsError:
+                    raise Blocked(conflict) from None
+            self.first_run = False
+            return {"id":key}
 
     def _check_path(self):
         require(local(self.file).is_file() and not any(self.store.glob("manager.sqlite3-*")),
@@ -133,6 +189,11 @@ class Management:
 
     def library(self):
         with self.lock:
+            self.first_run = self.first_run and self._new_location()
+            self.setup_offered = self.first_run
+            if self.first_run:
+                return dict(setup={"file":str(self.file)},skills=[],ledger=False,
+                            version=__version__,asof=panel.stamp())
             data = panel.library(self.store,self.paths.ledger)
             for r in data["skills"]:
                 r["manage"] = {"actions":[], "reason":"仅开放已复核的按需共享能力。", "history":[]}
@@ -147,6 +208,8 @@ class Management:
                         if key not in allowed:
                             if r["trigger"]=="显式":
                                 r["manage"]["reason"]="显式触发项保持原有授权，本窗口仅供查看。"
+                            elif r["status"]=="未准入":
+                                r["manage"]["reason"]="这项 Skill 尚未准入。新增准入需另行审核。"
                             elif r["status"]!="已批准":
                                 r["manage"]["reason"]="既有暂缓或待审核项不开放恢复。请保留原有审批流程。"
                             continue

@@ -250,14 +250,20 @@ function renderLibrary(){
   if(!results)emptyRow(body,fields.length+1,"没有符合条件的 Skill。请调整关键词或重置筛选。");
 }
 function showLibrary(data) {
+  $("version").textContent="v"+($("version").dataset.desktop||data.version);
+  $("version").title="管理器核心 "+data.version;
+  $("library-content").hidden=!!data.setup;
+  $("library-content").querySelector(".manage-result")?.remove();
+  $("setup").hidden=!data.setup;
+  $("setup").replaceChildren();
+  if(data.setup)return window.setupLibrary(data.setup);
   const names=new Map();
   for(const r of data.skills) names.set(r.name,(names.get(r.name)||0)+1);
   lib.rows=data.skills.map(r=>({...r,summary:r.profile.summary||"未填写用途",duplicate:names.get(r.name)>1,physical:r.enabled?"已启用":"已禁用",
     keywords:[r.id,r.name,r.source,r.function,r.category,...Object.values(r.profile)].flat().join(" ").toLowerCase()}));
   for(const key of filters) if(!lib.rows.some(r=>r[key]===lib.filters[key]))delete lib.filters[key];
-  $("version").textContent="v"+data.version;
   $("library-warning").hidden=data.ledger;
-  $("library-warning").textContent="治理台账不可读。只显示正式登记和准入结果，未准入项不推断原因。";
+  $("library-warning").textContent="未加载本机治理台账。可查看登记与准入状态，变更需要本机审批依据。";
   buildOverview();buildFilters();renderLibrary();
 }
 $("search").oninput=e=>{lib.term=e.target.value.trim().toLowerCase();lib.page=1;renderLibrary()};
@@ -304,7 +310,7 @@ async function load(which) {
       $("problem").hidden=false;
       $("problem").textContent=({library:"正式登记库",monitor:"监测记录",history:"历史验收文件"})[which]+
         "读取失败。"+(seen[which]?"下方保留上一次读取的内容。":which==="library"?
-        "请检查本机管理库与 AppData/Local/P2A-Skill-Manager/paths.json 中的目录。未创建或迁移数据库。":"请检查本机数据源后点击刷新。");
+        "请核对管理目录和 paths.json。已有目录或自定义配置时，不会新建、覆盖或迁移数据库。":"请检查本机数据源后点击刷新。");
     }
     if(!(err.message==="source"||err.message==="Failed to fetch"))console.error(err);
   }finally{
@@ -350,7 +356,7 @@ channel.onmessage=e=>{
   if(e.data==="changed"&&item==="monitor"&&!document.hidden)load("monitor");
 };
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&item==="monitor")load("monitor")});
-switchTo("library");
+document.addEventListener("DOMContentLoaded",()=>switchTo("library"));
 
 
 const audit={key:"桌面验收",query:"",filters:{},order:-1,asc:true,detailed:false,more:false};

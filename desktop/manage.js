@@ -36,6 +36,42 @@
     area.querySelector(".manage-result")?.remove();
     area.prepend(box);
   }
+  window.setupLibrary=({file})=>{
+    const area=$("setup"),head=node("div","dark setup-head"),content=node("div","setup-body");
+    const heading=node("h2","","创建你的第一个 Skill 库");
+    head.append(icon("library"),heading,node("p","","保存在本机，下次启动时自动打开。"));
+    const location=node("div","setup-path");
+    location.append(icon("doc"),node("code","",file));
+    const example=node("div","setup-example");
+    example.append(icon("boxes"),node("strong","","p2a-add"),tag("已禁用","hold"),tag("未准入","hold"));
+    const create=button("确认创建管理库","commit",initialize,"check");
+    const demo=button("先看调度演示","plain",()=>switchTo("demo"),"route");
+    const actions=node("div","setup-actions");
+    actions.append(create,demo);
+    content.append(node("h3","","保存位置"),location,node("h3","","随库创建的示例"),example,
+      node("p","","示例仅供查看。建库不会运行 Skill、授予权限或开启监测。"),actions);
+    area.append(head,content);
+    async function initialize(){
+      if(create.disabled||loading.has("library"))return;
+      create.disabled=$("refresh").disabled=true;
+      create.textContent="正在创建并核对…";
+      try{
+        const {id}=await post("initialize",{confirmed:true});
+        const data=await load("library");
+        const row=data?.skills.find(r=>r.id===id);
+        if(!row||row.enabled||row.visible||row.status!=="未准入"||row.manage.actions.length){
+          throw new Error("尚未核对新库状态，请刷新查看，勿重复提交。");
+        }
+        message($("library-content"),"管理库已创建。点击 p2a-add 查看示例档案。示例保持禁用，尚未准入。",true);
+        $("library-warning").hidden=true;
+        $("skills").querySelector(".name")?.focus({preventScroll:true});
+      }catch(err){
+        create.textContent="请刷新后核对";
+        message(area.hidden?$("library-content"):content,err instanceof TypeError||err instanceof SyntaxError
+          ?"建库结果未知，请刷新核对，勿重复提交。":err.message);
+      }finally{$("refresh").disabled=false}
+    }
+  };
   function comparison(plan) {
     const grid=node("table","impact");
     const head=grid.createTHead().insertRow();

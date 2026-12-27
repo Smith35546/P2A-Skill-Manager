@@ -1,5 +1,6 @@
 """Only synthetic data and temporary paths. Run with Python 3.13 on Windows."""
 from hashlib import sha256
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from pathlib import Path
 import csv
@@ -18,6 +19,88 @@ class DesktopTests(unittest.TestCase):
         self.root=Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.config=self.root/"paths.json"
 
+    def test_new_user_sees_the_destination_before_creating_a_disabled_example(self):
+        from locations import Locations
+        from management import Blocked,Management
+        from p2a.catalog import Catalog
+        from p2a.manager import Manager
+        paths=Locations.defaults(self.root)
+        ops=Management(paths)
+        db=paths.store/"manager.sqlite3"
+        self.assertEqual(ops.library()["setup"]["file"],str(db))
+        for rejected in (False,1,"true"):
+            with self.assertRaises(Blocked):
+                ops.initialize(confirmed=rejected)
+        self.assertEqual(list(self.root.iterdir()),[])
+        result=ops.initialize(confirmed=True)
+        reopened=Management(paths)
+        data=reopened.library()
+        self.assertNotIn("setup",data)
+        row,=data["skills"]
+        self.assertEqual((row["id"],row["name"],row["enabled"],row["status"],row["visible"]),
+                         (result["id"],"p2a-add",False,"未准入",False))
+        self.assertEqual(row["manage"]["actions"],[])
+        with self.assertRaises(Blocked):
+            reopened.preview(row["id"],"enable")
+        with Catalog(paths.store,writable=False) as catalog:
+            self.assertEqual(catalog.list_skill_catalog(),[])
+        with Manager(paths.store) as manager:
+            self.assertFalse(manager.inspect_source(row["id"])["changed"])
+            self.assertTrue(Path(manager.detail(row["id"])["folder"]).is_relative_to(paths.store))
+        self.assertFalse(any(p.exists() for p in (paths.ledger,paths.approvals,paths.backups)))
+
+    def test_setup_requires_a_current_offer_and_leaves_existing_files_alone(self):
+        from locations import Locations
+        from management import Blocked,Management
+        paths=Locations.defaults(self.root)
+        ops=Management(paths)
+        with self.assertRaises(Blocked):
+            ops.initialize(confirmed=True)
+        ops.library()
+        paths.default_config.parent.mkdir(parents=True)
+        paths.default_config.write_bytes(b"{}")
+        with self.assertRaises(Blocked):
+            ops.initialize(confirmed=True)
+        self.assertFalse(paths.store.exists())
+        self.assertEqual(paths.default_config.read_bytes(),b"{}")
+        elsewhere=Locations.defaults(self.root/"other")
+        stale=Management(elsewhere)
+        stale.library()
+        elsewhere.store.mkdir(parents=True)
+        db=elsewhere.store/"manager.sqlite3"
+        db.write_bytes(b"unreadable or older database")
+        for window in (stale,Management(elsewhere)):
+            with self.assertRaises(Blocked):
+                window.initialize(confirmed=True)
+        self.assertEqual(db.read_bytes(),b"unreadable or older database")
+        self.assertEqual(list(elsewhere.store.iterdir()),[db])
+
+    def test_two_windows_publish_only_one_complete_library(self):
+        from locations import Locations
+        from management import Blocked,Management
+        paths=Locations.defaults(self.root/"新用户")
+        windows=[Management(paths),Management(paths)]
+        start=threading.Barrier(2,timeout=5)
+        def create(window):
+            window.library()
+            start.wait()
+            try:
+                return window.initialize(confirmed=True)["id"]
+            except Blocked:
+                return None
+        with ThreadPoolExecutor(2) as pool:
+            results=list(pool.map(create,windows))
+        self.assertEqual(results.count(None),1)
+        file=paths.store/"manager.sqlite3"
+        before=sha256(file.read_bytes()).digest()
+        for window in (*windows,Management(paths)):
+            row,=window.library()["skills"]
+            self.assertIn(row["id"],results)
+            with self.assertRaises(Blocked):
+                window.initialize(confirmed=True)
+        self.assertEqual(list(paths.store.parent.iterdir()),[paths.store])
+        self.assertEqual(sha256(file.read_bytes()).digest(),before)
+
     def test_local_data_is_separate_from_the_bundle(self):
         from locations import Locations
         settings={name:str(self.root/value) for name,value in (
@@ -29,6 +112,10 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(source.ledger,self.root/"review")
         self.assertEqual(source.backups,self.root/"backups")
         self.assertEqual(list(self.root.iterdir()),[self.config])
+        from management import Blocked,Management
+        with self.assertRaises(Blocked):
+            Management(source).initialize(confirmed=True)
+        self.assertFalse(source.store.exists())
         for bad in ("../another-store",".",r"\\server\share\files"):
             self.config.write_text(json.dumps(dict(settings,store=bad)),"utf-8")
             with self.assertRaises(ValueError):
@@ -145,11 +232,8 @@ class DesktopTests(unittest.TestCase):
                 ops.preview(key,action)
         self.assertFalse(ops.library()["skills"][0]["visible"])
 
-    def test_local_preview_requires_confirmation_and_never_takes_a_path(self):
-        from formal import make_management
-        from management import Management
-        paths,key=self.reviewed_registry()
-        srv=self.enterContext(make_management(Management(paths)))
+    def serve(self,server):
+        srv=self.enterContext(server)
         thread=threading.Thread(target=srv.serve_forever,kwargs={"poll_interval":0.05},daemon=True)
         thread.start()
         self.addCleanup(thread.join)
@@ -164,6 +248,35 @@ class DesktopTests(unittest.TestCase):
                 return response.status,response.read()
             finally:
                 conn.close()
+        return request
+
+    def test_initialize_is_local_confirmed_and_never_accepts_a_path(self):
+        from formal import make_management
+        from desktop import make_server
+        from locations import Locations
+        from management import Management
+        paths=Locations.defaults(self.root)
+        request=self.serve(make_management(Management(paths)))
+        create={"confirmed":True}
+        self.assertEqual(self.serve(make_server(paths))("api/initialize",create)[0],405)
+        self.assertIn("setup",json.loads(request("api/library")[1]))
+        self.assertEqual(request("api/initialize",create,"null")[0],403)
+        self.assertEqual(request("api/initialize",dict(create,path="other"))[0],400)
+        self.assertEqual(request("api/initialize",{"confirmed":False})[0],409)
+        self.assertFalse(paths.store.exists())
+        status,body=request("api/initialize",create)
+        self.assertEqual(status,200)
+        key=json.loads(body)["id"]
+        self.assertEqual(request("api/initialize",create)[0],409)
+        self.assertEqual(request("api/preview",{"id":key,"action":"enable"})[0],409)
+        row,=json.loads(request("api/library")[1])["skills"]
+        self.assertEqual((row["id"],row["enabled"],row["visible"]),(key,False,False))
+
+    def test_local_preview_requires_confirmation_and_never_takes_a_path(self):
+        from formal import make_management
+        from management import Management
+        paths,key=self.reviewed_registry()
+        request=self.serve(make_management(Management(paths)))
         operation={"id":key,"action":"disable"}
         self.assertEqual(request("api/preview",operation,"null")[0],403)
         self.assertEqual(request("api/preview",dict(operation,path="other"))[0],400)

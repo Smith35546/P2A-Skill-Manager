@@ -38,6 +38,8 @@ def main():
                  "--exclude-module","p2a.monitor_panel"]
         for asset in ASSETS:
             command.extend(["--add-data",str(HERE/asset)+os.pathsep+"."])
+        example=Path("examples/skills/p2a-add")
+        command.extend(["--add-data",str(CORE/example/"SKILL.md")+os.pathsep+str(example)])
         licenses=[Path(sys.base_prefix)/"LICENSE.txt",
                   Path(sys.prefix)/"Lib/site-packages/pyinstaller-6.22.3.dist-info/licenses/COPYING.txt"]
         for license_file in licenses:

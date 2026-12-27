@@ -8,18 +8,33 @@ LOCAL = HOME / "AppData/Local/P2A-Skill-Manager"
 CONFIG = LOCAL / "paths.json"
 
 
+def missing(path):
+    """Fail closed on unreadable paths and dangling links."""
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
 @dataclass(frozen=True)
 class Locations:
     store: Path
     ledger: Path
     approvals: Path
     backups: Path
+    default_config: Path | None = None
+
+    @classmethod
+    def defaults(cls, home=HOME):
+        local = home / "AppData/Local/P2A-Skill-Manager"
+        return cls(home/"Documents/P2A-data/manager", local/"governance",
+                   local/"approved.json", local/"backups", local/"paths.json")
 
     @classmethod
     def read(cls, path=CONFIG):
-        if not path.exists():
-            return cls(HOME/"Documents/P2A-data/manager", LOCAL/"governance",
-                       LOCAL/"approved.json", LOCAL/"backups")
+        if missing(path):
+            return cls.defaults()
         obj = json.loads(path.read_text("utf-8-sig"))
         if not isinstance(obj,dict) or set(obj)!={"store","ledger","approvals","backups"}:
             raise ValueError("本地路径配置不完整。")

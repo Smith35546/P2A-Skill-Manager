@@ -11,7 +11,8 @@ import panel
 from management import Blocked, Management
 
 ASSETS={"manage.js":"text/javascript","manage.css":"text/css"}
-POSTS={"api/preview":{"id","action"},
+POSTS={"api/initialize":{"confirmed"},
+       "api/preview":{"id","action"},
        "api/cancel":{"preview"},
        "api/apply":{"id","action","preview","confirmed"}}
 
@@ -20,6 +21,7 @@ def document(live):
     html=(HERE/"index.html").read_text("utf-8")
     title,scope=("桌面版","正式库") if live else ("验收副本","验收副本")
     html=html.replace("P2A Skill Manager · 只读整合版","P2A Skill Manager · "+title)
+    html=html.replace('id="version"','id="version" data-desktop="0.8.4.1"')
     html=html.replace("</head>",'<link rel="stylesheet" href="manage.css">\n'
                                 '<script defer src="manage.js"></script>\n</head>')
     html=html.replace('<body>',f'<body data-store="{scope}">')
@@ -87,6 +89,8 @@ class ManagerWindow(desktop.ReadOnlyWindow):
             return self.send(400)
         ops=self.server.ops
         try:
+            if key=="api/initialize":
+                return self.reply(ops.initialize(confirmed=value["confirmed"]))
             if key=="api/cancel":
                 ops.cancel(value["preview"])
                 return self.reply({"cancelled":True})
@@ -99,6 +103,8 @@ class ManagerWindow(desktop.ReadOnlyWindow):
         except Blocked as e:
             return self.reply({"error":str(e)},409)
         except panel.READ_ERRORS:
+            if key=="api/initialize":
+                return self.reply({"error":"建库未能完成。请刷新并检查目录权限和剩余磁盘空间。"},503)
             return self.reply({"error":"无法完成操作核对，请刷新并检查库状态及备份，勿重复提交。"},503)
 
 
