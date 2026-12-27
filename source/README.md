@@ -8,6 +8,14 @@
 
 在 Windows 上解压到可写目录，进入 `source` 后双击 **启动Skill管理器.cmd**。命令行入口为 `python -X utf8 -I -S main.py manager`。管理器使用本机 Python、SQLite 和中文控制台。
 
+若插件绑定了独立管理库，请在 `source` 目录下用同一个 `--store` 打开管理器。将示例路径替换为已有 `manager.sqlite3` 所在的目录。
+
+```powershell
+python -X utf8 -I -S main.py manager --store "D:\P2A-data\manager"
+```
+
+启动后核对控制台顶部的「数据目录」。双击启动脚本默认使用 `source/runtime/manager`。菜单中的「已启用」只表示登记状态。要核对动态准入及作用域，按下方[调度目录说明](#稳定-id-与动态调度目录)使用同一管理目录执行 `catalog status`。撤回准入后，登记仍可显示「已启用」，已有原生入口也会保留。
+
 ## 从导入到 Codex 使用
 
 1. 导入一个含 `SKILL.md` 的本地文件夹。首次体验可选源码里的 `examples/skills/p2a-receipt`，它是一份无需额外工具的收货回执指令。要测试附属文件，再选 `examples/skills/p2a-stock-note`，它引用了包内的 Markdown 格式说明。两者均无脚本。导入时直接回车仍会选择 M1 的加法示例。
@@ -88,6 +96,16 @@ MCP 客户端以 stdio 启动 `python -X utf8 -I -S main.py mcp --store "D:\P2A-
 | `get_skill_content` | 传检索所得的 `skill_id` 读取已确认正文和附件清单。传入清单中的 `attachment` 相对路径读取单个附件。设 `include_profile: true` 可同时读取完整档案及状态。 |
 
 目录、分类和检索接受 `limit` 与 `offset`。检索默认 3 条，显式设置 1–5 条，较大的正整数按 5 条处理。候选页 JSON 结果预算为 8 KiB。MCP 兼容字段及传输编码有额外开销。响应有 `next_offset` 时，将其作为下一次请求的 `offset`，其余筛选保持一致。附件只按请求读取，支持登记清单内最多 64 KiB 的 UTF-8 Markdown、纯文本、CSV、TSV、JSON、YAML、TOML 等文本。摘要与登记不符时，须回到管理器确认刷新。确认刷新、禁用、启用或取消登记后，检索以更新后的管理状态为准。[MCP stdio 与工具规范](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+
+### 按需检索与同任务复用
+
+[Routing 指引](plugins/p2a-skill-dispatch/skills/p2a-skill-routing/SKILL.md)用于指导宿主选择能力。普通聊天、简单问答和情感交流可直接回应。复杂学习、复习、核验或决策有明确方法需求时再检索。遵守原生显式调用限制和宿主权限。未经许可不保存私人对话、学习记录或个人画像。
+
+- 只查看当前需要的工具定义。已有适用指导时直接复用，避免重复检索。
+- 在当前任务内保留完整返回，尽量一次提取已知必要字段。展示片段后若有追问，优先从原结果合并提取，不预先执行无关步骤。
+- 同一任务已取得某个 `skill_id` 的适用正文时，直接按清单中的相对路径读取必要附件。结果缺失、不完整，或已知版本、作用域发生变化时再核对。不要为减少调用省略必要检查。
+
+这些规则由宿主按任务执行。插件不提供跨会话结果缓存，也不保证固定的模型请求次数。
 
 ## 调度诊断
 
