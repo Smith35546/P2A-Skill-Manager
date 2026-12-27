@@ -12,6 +12,12 @@ P2A 0.8.4 是一套运行在 Windows 本机的 Skill 管理器和 Codex 插件�
 | 目录很大，想按任务查找 | 设置准入范围，通过插件或直接 MCP 连接检索候选项，按需读取正文和附件。 |
 | 想了解返回内容占了多少上下文 | 可选开启[插件专项监测](source/docs/M8.2-插件专项监测.md)，按日期、目录和 Skill 查看统计。采集与查询分别授权，默认关闭。 |
 
+## Windows 桌面版
+
+在[桌面版](desktop/README.md)查看 Skill 库、历史验收、运行监测和调度演示。已具备本机审批依据的共享能力，可在详情里预览并确认启用、禁用、暂停准入和恢复准入。每次写入前都会校验备份，支持恢复最近一次单项操作。
+
+使用 Python 3.13 x64 和 Microsoft Edge，在仓库根目录运行 `python -B -X utf8 -I -S desktop/formal.py`。请先按[管理库路径说明](desktop/README.md#选择已有的管理库)核对数据目录，也可[构建 Windows 单文件程序](desktop/README.md#构建-windows-单文件程序)。仓库不携带个人审批文件，缺少配套审核材料时只提供查看功能。
+
 ## 用一个示例跑通管理器
 
 准备 Windows x64 和 Python 3.13 x64。在 PowerShell 中运行以下命令，或下载仓库后双击 `source/启动Skill管理器.cmd`。

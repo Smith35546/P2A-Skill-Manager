@@ -1,0 +1,15 @@
+# Build output, private local settings and governance material
+dist/
+build/
+*.spec
+*.exe
+*.lnk
+*.json
+*.jsonl
+*.csv
+*.db
+*.sqlite*
+*.log
+backups/
+governance/
+P2A-*.html

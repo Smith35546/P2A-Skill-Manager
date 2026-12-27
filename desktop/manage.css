@@ -1,0 +1,64 @@
+/* Management stays inside the existing details drawer and one confirmation dialog. */
+body[data-store] .top .readonly{color:#e6e3ff}
+body[data-store] .top .readonly .ico{color:#bdb2ff}
+.management{margin:18px 0 24px;border:1px solid #dcd8f5;background:#f8f8ff;border-radius:13px;padding:16px 18px}
+.manage-head,.manage-actions,.manage-result,.change-footer,.visible-count,.recover-actions,.management.locked{display:flex;align-items:center;gap:10px}
+.manage-head,.visible-count{justify-content:space-between}
+.manage-head b{font-size:15px;letter-spacing:.02em}
+.manage-actions{margin:13px 0 9px}
+.manage-actions button{flex:1;color:#3c356e;border-color:#cfcaed;height:40px}
+.manage-actions .ico{color:#6b56c3}
+.manage-actions button:hover:not(:disabled){border-color:#8976d5;background:#f2efff}
+.manage-hint,.backup-path,.management.locked{color:#515c7b;font-size:13px;line-height:1.65}
+.management.locked{background:#f6f7fb;border-color:var(--rule);align-items:flex-start;padding:13px 15px}
+.management.locked b{white-space:nowrap}
+.management.locked .ico{width:16px;margin-top:1px}
+.management[aria-busy=true] .manage-actions{opacity:.65}
+.manage-result{font-size:13px;align-items:flex-start;background:#fff4db;color:#7b4505;border-radius:8px;padding:11px 13px;margin-bottom:14px}
+.manage-result.verified{background:#e1f7ed;color:#115d49}
+.manage-result .ico{margin-top:1px}
+.backup-log{border-top:1px solid #e0def0;margin-top:13px;padding-top:12px}
+.backup-log summary{font-size:14px;font-weight:600;cursor:pointer;width:fit-content;color:#5340ad}
+.recover-actions{margin:12px 0 7px}
+.recover-actions button{font-size:13px;height:35px}
+.backup-log ol{list-style:none;margin:12px 0 0;padding:0;max-height:177px;overflow:auto}
+.backup-item{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:12px;font-size:13px;padding:8px 0;border-top:1px solid #e5e4f4}
+.backup-item span,.backup-item time{font-size:12px;color:var(--muted)}
+.backup-path{margin-top:9px;overflow-wrap:anywhere;font-size:12px}
+
+#change-sheet{width:min(510px,calc(100% - 28px));height:fit-content;max-height:calc(100dvh - 32px);margin:auto;
+ border:0;border-radius:18px;background:white;box-shadow:0 22px 90px #0e112445;overscroll-behavior:contain}
+#change-sheet::backdrop{background:#0b102555}
+.change-heading{padding:24px 26px 0}
+.change-heading h2{font-size:22px;line-height:1.4;overflow-wrap:anywhere}
+.source-lineage{font-size:14px;color:#414b6d;margin:9px 0 2px;overflow-wrap:anywhere}
+.stable-id{display:block;font:12px/1.7 Consolas,monospace;color:#636c83;overflow-wrap:anywhere}
+.change-body{padding:18px 26px}
+.recover-note{font-size:14px;color:#3f3683;background:#f2efff;border-radius:8px;padding:10px 13px;margin-bottom:12px}
+.impact{font-size:14px;width:100%;border:1px solid var(--rule);border-spacing:0;border-radius:11px 11px 0 0;overflow:hidden;table-layout:fixed}
+.impact td,.impact th{text-align:left;padding:10px 16px;border:0}
+.impact th{font-weight:500}
+.impact thead{background:#f3f4fa;color:#535e80;font-size:13px}
+.impact tbody :is(td,th){border-top:1px solid #ebedf4}
+.impact td.changed{font-weight:650;color:#533bb6;background:#f5f3ff}
+.visible-count{padding:10px 16px;border-radius:0 0 11px 11px;color:#e8ebff;background:#202743;font-size:13px}
+.visible-count b{font-size:16px;color:#fff}
+.change-effect{margin-top:17px;font-size:14px;line-height:1.7}
+.change-body .note{margin:8px 0 0;line-height:1.65}
+.change-footer{padding:16px 26px 20px;border-top:1px solid var(--rule);justify-content:flex-end;
+ background:white;position:sticky;bottom:0}
+.change-footer button{height:40px;min-width:82px;padding-inline:18px;font-size:14px;border-radius:8px;font-weight:600}
+.change-footer .commit{background:#5942bf;color:white}
+.change-footer .commit:hover:not(:disabled){background:#47349e;color:white}
+@media(max-width:550px){
+ .management{padding:14px}
+ .manage-actions button{font-size:13px;padding-inline:6px;gap:5px}
+ .change-heading{padding:19px 17px 0}
+ .change-heading h2{font-size:19px}
+ .change-body{padding:14px 17px}
+ .change-footer{padding:12px 17px 16px}
+ .change-footer button{padding-inline:12px}
+ .impact td,.impact th{padding:9px 10px}
+ .backup-item{grid-template-columns:auto 1fr;gap:3px 10px}
+ .backup-item time{grid-column:2}
+}

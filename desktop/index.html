@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>P2A Skill Manager · 只读整合版</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="top">
+ <div class="shell top-inner">
+  <div class="brand"><img src="mark.svg" alt="" width="36" height="36"><strong>P2A</strong><span>Skill Manager</span><span id="version"></span></div>
+  <nav aria-label="主要页面">
+   <button data-view="library" aria-current="page"><i data-icon="library"></i>Skill 库与验收</button>
+   <button data-view="monitor"><i data-icon="pulse"></i>运行监测</button>
+   <button data-view="demo"><i data-icon="route"></i>调度演示</button>
+  </nav>
+  <div class="readonly" title="仅查看登记、验收及监测记录"><i data-icon="lock"></i>本机只读</div>
+ </div>
+</header>
+<main class="shell" id="main" tabindex="-1">
+ <div id="connection" class="warning" role="alert" hidden>本地窗口连接已断开，当前显示上次读取的内容。若连接没有恢复，请重新双击启动入口。</div>
+ <div id="problem" class="warning" role="alert" hidden></div>
+ <div class="page-heading">
+  <div class="title-set"><h1 id="title">Skill 库</h1><div id="subnav" class="segment" role="group" aria-label="数据视图"></div></div>
+  <div class="fresh" id="fresh"><span id="asof"></span><button id="refresh" class="subtle" aria-label="刷新数据"><i data-icon="refresh"></i>刷新</button></div>
+  <span class="tag purple" id="demo-mark">虚构示例 · 不调用插件</span>
+ </div>
+ <section id="library" aria-label="当前登记">
+  <div class="overview dark" id="overview"></div>
+  <div id="library-warning" class="warning" hidden></div>
+  <div class="sheet">
+   <div class="toolbar">
+    <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="搜索 Skill" placeholder="搜索 Skill、用途或来源" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+    <div id="filters" class="filters"></div>
+    <button class="outline" id="more" aria-label="更多筛选" aria-expanded="false" aria-controls="extra"><i data-icon="filter"></i><span id="more-label">筛选</span></button>
+    <button class="plain" id="reset" aria-label="重置筛选">重置</button>
+    <div class="tools">
+     <button class="plain" id="density" aria-controls="skills"><i data-icon="columns"></i><span>详细列表</span></button>
+     <button class="plain" id="export"><i data-icon="download"></i>导出 CSV</button>
+    </div>
+   </div>
+   <div id="extra" class="filters extra" hidden></div>
+   <div class="scroll"><table id="skills" class="grid" aria-label="当前 Skill 清单"><thead></thead><tbody></tbody></table></div>
+   <div class="pager"><span id="count" role="status"></span><div><button class="square" id="prev" aria-label="上一页"><i data-icon="left"></i></button><span id="page"></span><button class="square" id="next" aria-label="下一页"><i data-icon="right"></i></button></div></div>
+  </div>
+  <p class="note"><i data-icon="info"></i><span>准入和启用状态取自正式库。能力池、触发方式、功能分类及暂缓原因取自治理台账。点击行可查看对应档案。</span></p>
+ </section>
+ <section id="history" aria-label="历史验收" hidden></section>
+ <section id="monitor" aria-label="运行监测" hidden></section>
+ <section id="demo" aria-label="调度演示" hidden><template shadowrootmode="open"><link href="workflow.css" rel="stylesheet"><!--workflow--></template></section>
+</main>
+<dialog id="details" aria-labelledby="detail-title">
+ <div class="drawer-head"><div><p class="kicker" id="detail-context"></p><h2 id="detail-title"></h2></div><button class="square" id="close" aria-label="关闭详情" autofocus><i data-icon="close"></i></button></div>
+ <div id="detail-body"></div>
+</dialog>
+<noscript>请在本机 Edge 中启用 JavaScript 后重新打开。</noscript>
+</body>
+</html>
