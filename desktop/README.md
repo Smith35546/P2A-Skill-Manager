@@ -1,52 +1,36 @@
 # P2A Skill Manager 桌面版
 
-适用于 Windows x64 和 P2A 0.8.4。桌面程序使用 Microsoft Edge 的应用窗口。双击 EXE 后，本机进程在 `127.0.0.1` 上打开临时端口。关闭应用窗口后，监听进程会在心跳超时后退出。打包版自带 Python 运行时，电脑上仍需安装 Edge。
+桌面版 0.8.4.1 适用于 Windows x64，使用 P2A 0.8.4 核心和 Microsoft Edge 应用窗口。**首次建库和打开已有库都只需要 EXE**，无需另装 Python、下载源码或使用命令行。
 
 ## 下载和首次启动
 
-[下载 Windows x64 单文件程序](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4/P2A-Skill-Manager-0.8.4-windows-x64.exe) · [查看发布说明](https://github.com/Smith35546/P2A-Skill-Manager/releases/tag/v0.8.4) · [下载 SHA-256 校验文件](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4/SHA256SUMS.txt)
+[下载 Windows x64 单文件程序](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4.1/P2A-Skill-Manager-0.8.4.1-windows-x64.exe) · [发布页](https://github.com/Smith35546/P2A-Skill-Manager/releases/tag/v0.8.4.1) · [中文快速说明](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4.1/QuickStart.zh-CN.txt) · [SHA-256 校验文件](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4.1/SHA256SUMS.txt)
 
-1. 在 Release 的 **Assets** 中选择 `P2A-Skill-Manager-0.8.4-windows-x64.exe`。已有 P2A 管理库时，只需下载这个文件。将它放在桌面等方便的位置，无需安装 Python。
-2. 此版本未做 Windows 代码签名。在下载目录打开 PowerShell，运行下面的命令并与发布页列出的 SHA-256 核对。如果不一致，请停止运行。校验值用于检查文件是否一致，不提供发布者身份认证。
-3. 双击 EXE。确认标题为「P2A Skill Manager · 桌面版」。先核对版本、Skill 数量和来源，再打开详情。关闭窗口即可退出。
+1. 下载 `P2A-Skill-Manager-0.8.4.1-windows-x64.exe`，放在桌面等方便的位置。程序未做 Windows 代码签名，建议先按下方方法核对文件。
+2. 双击 EXE，确认窗口标题为「P2A Skill Manager · 桌面版」。程序只监听本机 `127.0.0.1` 的临时端口。关闭窗口后，监听进程会在心跳超时后退出。
+3. 首次使用请按下节建库。已有库会直接显示清单，请先核对登记数量和来源。使用其他目录的用户请先看[路径设置](#选择已有的管理库)。
+
+### 核对下载文件
+
+在下载文件所在目录打开 PowerShell，运行以下命令。核对结果应为 `40fc4dc22661b34779b545f6ac75df40da77a04e6dd314f970414be56f1a7b48`，忽略大小写。结果不符时请勿运行。校验值只用于比对文件内容，不能验证发布者身份。
 
 ```powershell
-Get-FileHash -LiteralPath '.\P2A-Skill-Manager-0.8.4-windows-x64.exe' -Algorithm SHA256
+Get-FileHash -LiteralPath '.\P2A-Skill-Manager-0.8.4.1-windows-x64.exe' -Algorithm SHA256
 ```
-
-本版 EXE 的 SHA-256 为 `0b1d182498f7a64b739d5ce62f101dec6aa729ecaefa21122583f3c3cfc47d80`。
-
-| 你的情况 | 下一步 |
-| --- | --- |
-| 已有 P2A 0.8.4 管理库 | 先看[管理库路径设置](#选择已有的管理库)，使用自己的管理目录。 |
-| 只想了解调度流程 | 直接打开「调度演示」。没有管理库时，首页可能提示登记库读取失败，演示仍可使用。 |
-| 第一次使用 P2A，想看到一条示例登记 | 按下方步骤新建独立示例。EXE 本身不会创建管理库。 |
-| 详情只显示「仅查看」 | 缺少配套审批依据或该项不在许可范围。请保留原有审批流程，不要套用他人的审批文件。 |
 
 ## 新建示例库
 
-仅供没有现有管理目录和桌面配置的首次使用者。**已有管理库的用户请跳过本节。** 本节需要 Python 3.13 x64 和[该版本的源码压缩包](https://github.com/Smith35546/P2A-Skill-Manager/archive/refs/tags/v0.8.4.zip)。解压到准备长期保留的目录，在能看到 `source` 和 `desktop` 两个文件夹的位置打开 PowerShell。先运行 `python --version`，确认使用的是 3.13 版本。
+1. **看位置。** 当默认管理目录和 `paths.json` 均不存在时，首页显示「创建你的第一个 Skill 库」。默认文件为 `%USERPROFILE%\Documents\P2A-data\manager\manager.sqlite3`。如果在别处已有管理库，请先关闭窗口，按路径说明指向原库。
+2. **确认一次。** 点击「确认创建管理库」。想先了解操作，可选「先看调度演示」或关闭窗口。这两种操作都不会建库。
+3. **查结果。** 清单应显示 1 项，已批准为 0。点击 `p2a-add` 可以看到「登记已禁用」「未准入」「共享目录不可见」和「仅查看」。下次启动自动打开这份库。
 
-将下方代码块作为整体运行。管理器出现菜单后输入 `1`，在文件夹提示处直接按回车导入随附的 `p2a-add`，再输入 `0` 退出。最后的 `catalog migrate` 只用于给刚创建的示例库建立桌面版所需的目录结构。
+程序在同一磁盘的临时目录中创建并核验新库，再将整个目录一次移到目标位置。两个窗口同时确认时最多有一个成功，另一个请点击「刷新」。检测到已有目录、自定义配置或无法识别的数据库时，程序不会用新库覆盖，也不会迁移旧库。
 
-```powershell
-& {
-    $store = Join-Path $env:USERPROFILE 'Documents\P2A-data\manager'
-    $settings = Join-Path $env:USERPROFILE 'AppData\Local\P2A-Skill-Manager\paths.json'
-    if ((Test-Path -LiteralPath $store) -or (Test-Path -LiteralPath $settings)) {
-        throw '已发现管理目录或桌面版配置。请先核对已有库，停止新建示例。'
-    }
-    python -B -X utf8 -I -S .\source\main.py manager --store $store
-    if ($LASTEXITCODE -ne 0) { throw '新建示例库失败，请停止。' }
-    python -B -X utf8 -I -S .\source\main.py catalog --store $store migrate
-}
-```
-
-看到 `ready` 后，打开 EXE 或在「当前登记」点击「刷新」。应能看到一条 `p2a-add` 登记，状态为「未准入」。此过程不授予动态调用资格。示例引用解压目录中的文件，请保留该目录。
+示例正文保存在管理目录中的 `examples\skills\p2a-add\SKILL.md`。请连同数据库一起保留。EXE 内只有公开的示例正文，没有预建数据库、个人配置或审批资料。建库不执行示例、不导入其他 Skill、不向宿主安装插件，也不开启监测。管理库建好后，未经本机审批的登记仍然只能查看。
 
 ## 从源码启动
 
-已有 Python 3.13 x64 时，可以先在仓库根目录直接启动。
+以下是可选的开发者入口。已有 Python 3.13 x64 和源码时，可在仓库根目录直接启动。
 
 ```powershell
 python -B -X utf8 -I -S desktop/formal.py
@@ -60,7 +44,7 @@ python -B -X utf8 -I -S desktop/formal.py
 
 ## 选择已有的管理库
 
-默认读取 `%USERPROFILE%\Documents\P2A-data\manager\manager.sqlite3`。命令行管理器未指定 `--store` 时通常使用仓库中的 `source/runtime/manager`。如果采用了自定义管理库，请先核对原管理器显示的数据目录，再设置桌面版。桌面版不创建、迁移或清理管理库。
+默认读取 `%USERPROFILE%\Documents\P2A-data\manager\manager.sqlite3`。命令行管理器未指定 `--store` 时通常使用仓库中的 `source/runtime/manager`。如果采用了自定义管理库，请先核对原管理器显示的数据目录，再设置桌面版。自定义目录只用于打开已有库。桌面版不会迁移或清理已有库。
 
 如果管理库已在默认位置，无需另外创建配置。需要改路径时，在文件资源管理器地址栏输入 `%USERPROFILE%\AppData\Local`，在其中找到或创建 `P2A-Skill-Manager` 文件夹，用 UTF-8 保存 `paths.json`。请保留已有配置的副本，确认文件名没有附加 `.txt`。以下四个字段都要填写本机绝对路径。修改后重新启动窗口。
 
@@ -80,7 +64,7 @@ python -B -X utf8 -I -S desktop/formal.py
 | `approvals` | 对应本机已审核能力的指纹文件。它绑定已复核的登记、档案和原分类。 |
 | `backups` | 本机专用恢复目录。管理同一数据库的窗口需使用同一份审批依据和恢复目录。 |
 
-未提供配置文件时，后三项默认使用配置目录下的 `governance`、`approved.json` 和 `backups`。没有配套的审批指纹和台账时，只能浏览现有登记。仓库不附带真实授权文件。请勿把测试数据当作批准依据，也不要将个人配置、管理库、审批材料、会话记录或备份提交到仓库。
+未提供配置文件时，后三项默认使用配置目录下的 `governance`、`approved.json` 和 `backups`。首次建库不等于获得管理权限。没有配套的审批指纹和台账时，只能浏览现有登记。仓库不附带真实授权文件。请勿把测试数据当作批准依据，也不要将个人配置、管理库、审批材料、会话记录或备份提交到仓库。
 
 ## 单项变更和恢复
 
@@ -114,11 +98,12 @@ python -m venv .venv
 python -B -X utf8 -I -S desktop/tests/test_desktop.py -v
 ```
 
-测试使用临时合成库，覆盖四项操作、历史保留、单项恢复、取消与重复提交、来源变更、备份缺失和本机请求边界。请求测试需要允许本机回环连接。
+测试使用临时合成库，覆盖首次确认、并发建库、已有文件与配置保护、示例来源、无审批拦截、四项操作、历史保留、单项恢复、取消与重复提交、来源变更、备份缺失和本机请求边界。请求测试需要允许本机回环连接。
 
 ## 常见问题
 
-- **登记库读取失败**。核对 `store` 是否指向包含 `manager.sqlite3` 的文件夹，而非文件本身。新建示例库时，请确认已完成目录初始化。已有旧库请先备份并核实版本，勿为消除提示直接执行示例命令。
+- **登记库读取失败**。核对 `store` 是否指向包含 `manager.sqlite3` 的文件夹，而非文件本身。即使目录为空或文件损坏，已有目录也不会被替换。请保留原件，先检查路径、读取权限、版本和备份。
+- **建库未完成**。先点击「刷新」核对最新状态，确认默认目录可写、磁盘有剩余空间。其他窗口已成功时直接使用已有库。请勿通过删除原库或审批文件来重新显示建库按钮。
 - **历史验收或监测为空**。这些页面读取本机既有资料，EXE 不附带其他人的记录。缺少历史报告不会阻止浏览当前登记。
 - **换电脑后按钮消失**。审批指纹与登记、档案和原生来源绑定。在新电脑上先核实来源及原有授权。不要复制他人的配置和审批资料。
 - **更新或移除桌面版**。关闭所有桌面版窗口后更换或移除 EXE。管理库、治理材料与单项备份独立存放，请保留原件。

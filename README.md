@@ -14,13 +14,15 @@ P2A 0.8.4 是一套运行在 Windows 本机的 Skill 管理器和 Codex 插件�
 
 ## Windows 桌面版
 
-[下载 Windows x64 桌面版 v0.8.4](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4/P2A-Skill-Manager-0.8.4-windows-x64.exe) · [发布说明与校验文件](https://github.com/Smith35546/P2A-Skill-Manager/releases/tag/v0.8.4) · [首次使用指南](desktop/README.md#下载和首次启动)
+[下载 Windows x64 桌面版 v0.8.4.1](https://github.com/Smith35546/P2A-Skill-Manager/releases/download/v0.8.4.1/P2A-Skill-Manager-0.8.4.1-windows-x64.exe) · [发布说明与校验文件](https://github.com/Smith35546/P2A-Skill-Manager/releases/tag/v0.8.4.1) · [首次使用指南](desktop/README.md#下载和首次启动)
 
-双击 EXE 即可启动，需要 Microsoft Edge。阅读已有管理库无需另装 Python。下载包不包含个人配置、数据库或审批资料。第一次使用时可以先打开「调度演示」，或按照[示例库说明](desktop/README.md#新建示例库)建立自己的第一条登记。
+**只需一个 EXE。** 在装有 Microsoft Edge 的 Windows x64 电脑上双击打开。首次使用时，核对保存位置，点击「确认创建管理库」。无需安装 Python、下载源码或执行命令。也可先看「调度演示」，稍后再建库。
 
-在[桌面版](desktop/README.md)查看 Skill 库、历史验收、运行监测和调度演示。已具备本机审批依据的共享能力，可在详情里预览并确认启用、禁用、暂停准入和恢复准入。每次写入前都会校验备份，支持恢复最近一次单项操作。
+- 新库含一条已禁用、未准入的 `p2a-add` 示例。点击名称查看档案。建库不运行 Skill，不生成审批材料或开启监测。
+- 已有管理库会直接打开，不会用示例替换原有数据。使用自定义目录时请先按[路径说明](desktop/README.md#选择已有的管理库)配置。
+- 桌面版沿用 0.8.4 核心。可查看 Skill 库、历史验收、运行监测与调度演示。只有具备本机审批依据的共享能力才提供启用、禁用、暂停准入与恢复准入，操作需预览和确认，并校验备份。
 
-使用 Python 3.13 x64 和 Microsoft Edge，在仓库根目录运行 `python -B -X utf8 -I -S desktop/formal.py`。请先按[管理库路径说明](desktop/README.md#选择已有的管理库)核对数据目录，也可[构建 Windows 单文件程序](desktop/README.md#构建-windows-单文件程序)。仓库不携带个人审批文件，缺少配套审核材料时只提供查看功能。
+[从源码启动和构建桌面版](desktop/README.md#从源码启动)仅供开发者使用。下文介绍命令行管理器及 Codex 接入，可按需阅读。
 
 ## 用一个示例跑通管理器
 
