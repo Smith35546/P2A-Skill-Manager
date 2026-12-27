@@ -23,6 +23,8 @@ class ReadOnlyWindow(BaseHTTPRequestHandler):
         pass  # Do not write browsing paths or content to logs.
 
     def send(self, status, data=b"", kind="text/plain"):
+        if status == 200 and kind == "text/html" and self.path == self.server.prefix:
+            self.server.page_opened = True
         self.send_response(status)
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -107,6 +109,7 @@ def make_server(paths=None):
     server.host = f"127.0.0.1:{server.server_port}"
     server.origin = "http://" + server.host
     server.prefix = "/" + secrets.token_urlsafe(24) + "/"
+    server.page_opened = False
     server.until = time.monotonic() + 50
     server.timeout = 1
     return server
@@ -119,10 +122,19 @@ def open_window(factory=make_server):
     if not edge:
         raise FileNotFoundError("未找到 Microsoft Edge。")
     with factory() as server:
-        subprocess.Popen([str(edge), "--app=" + server.origin + server.prefix],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        def launch():
+            return subprocess.Popen([str(edge), "--app=" + server.origin + server.prefix],
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        browser = launch()
+        check_at = time.monotonic() + 5
         while time.monotonic() < server.until:
             server.handle_request()
+            # Edge can hand --app to a closing browser and exit 0 without loading the URL.
+            # Retry just the original window once, never a request or a management action.
+            if browser is not None and time.monotonic() >= check_at:
+                if browser.poll() == 0 and not server.page_opened:
+                    launch()
+                browser = None
 
 
 if __name__ == "__main__":

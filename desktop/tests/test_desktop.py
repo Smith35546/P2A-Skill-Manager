@@ -8,7 +8,9 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from unittest.mock import patch
 
 APP=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(APP),str(APP.parent/"source")]
@@ -249,6 +251,36 @@ class DesktopTests(unittest.TestCase):
             finally:
                 conn.close()
         return request
+
+    @unittest.skipUnless(sys.platform=="win32","Windows Edge app launch")
+    def test_edge_exit_without_a_page_request_reopens_the_same_url_only_once(self):
+        from desktop import open_window
+        from formal import make_management
+        from locations import Locations
+        from management import Management
+        # A closing Edge process can accept --app, exit successfully and never load the page.
+        # Exercise the actual loopback window, substituting only the external Edge launcher.
+        for loaded,expected in ((False,2),(True,1)):
+            with self.subTest(loaded=loaded),patch("subprocess.Popen") as launch:
+                launch.return_value.poll.return_value=0
+                server=make_management(Management(Locations.defaults(self.root)))
+                server.timeout=0.1
+                server.until=time.monotonic()+7
+                thread=threading.Thread(target=open_window,args=(lambda:server,),daemon=True)
+                thread.start()
+                if loaded:
+                    conn=HTTPConnection("127.0.0.1",server.server_port,timeout=3)
+                    try:
+                        conn.request("GET",server.prefix)
+                        self.assertEqual(conn.getresponse().status,200)
+                    finally:
+                        conn.close()
+                thread.join(timeout=9)
+                self.assertFalse(thread.is_alive())
+                self.assertEqual(launch.call_count,expected)
+                for call in launch.call_args_list:
+                    self.assertEqual(call.args[0][1],"--app="+server.origin+server.prefix)
+                self.assertEqual(list(self.root.iterdir()),[])
 
     def test_initialize_is_local_confirmed_and_never_accepts_a_path(self):
         from formal import make_management
